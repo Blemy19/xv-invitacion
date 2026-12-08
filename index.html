@@ -1521,6 +1521,74 @@
       margin-top: -8px;
     }
 
+    .rsvp-success {
+      max-width: 500px;
+      margin: 10px auto 0;
+      padding: 34px 24px 30px;
+      background: linear-gradient(180deg, #FFFDFD 0%, #FFF2F7 100%);
+      border: 1.5px solid var(--rose-border);
+      border-radius: 20px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(159, 91, 115, 0.12);
+      animation: fadeUp 0.45s ease;
+    }
+
+    .rsvp-success-icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #DC8BA7, #A85E78);
+      color: #fff;
+      font-size: 1.55rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(159, 91, 115, 0.28);
+    }
+
+    .rsvp-success h3 {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2.5rem;
+      font-weight: 400;
+      color: var(--rose-dark);
+      margin-bottom: 8px;
+      line-height: 1.1;
+    }
+
+    .rsvp-success p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.65;
+      margin-bottom: 20px;
+    }
+
+    .btn-rsvp-reset {
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 1px solid var(--rose-mid);
+      background: #fff;
+      color: var(--rose-dark);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .btn-rsvp-reset:hover {
+      background: var(--rose-mid);
+      color: #fff;
+    }
+
+    .btn-rsvp-submit:disabled {
+      opacity: 0.7;
+      cursor: wait;
+      transform: none;
+    }
+
     .hidden-block {
       display: none !important;
     }
@@ -2120,12 +2188,21 @@
             </label>
 
             <!-- Botón enviar -->
-            <button type="submit" class="btn-rsvp-submit">✦ Enviar confirmación ✦</button>
+            <button type="submit" class="btn-rsvp-submit" id="rsvp-submit-btn">✦ Enviar confirmación ✦</button>
 
             <p class="rsvp-footnote">
               Tu respuesta se enviará al registro privado de la celebración. Necesitas conexión a Internet para enviarla.
             </p>
           </form>
+
+          <div class="rsvp-success hidden-block" id="rsvp-success">
+            <div class="rsvp-success-icon">✓</div>
+            <h3 id="rsvp-success-title">¡Confirmación registrada!</h3>
+            <p id="rsvp-success-text">
+              Gracias por responder. Tus datos quedaron guardados en la lista privada de los XV años de Yuranny.
+            </p>
+            <button type="button" class="btn-rsvp-reset" id="rsvp-reset-btn">Enviar otra confirmación</button>
+          </div>
         </div>
       </section>
 
@@ -2153,7 +2230,6 @@
     // ================= CONFIGURACIÓN RÁPIDA =================
     const NOMBRE = "Yuranny";
     const FECHA_EVENTO = "2027-01-09T19:30:00"; // Sábado 9 de enero de 2027, 7:30 PM
-    const TELEFONO_WHATSAPP = "51999999999";    // Cambia por el número de WhatsApp (código de país + número sin "+")
     const EXCEL_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwJluKXxhA89Aw5dRnQAoCipxJXei9TMbg6Z03cVcUyVcO_hYWHFuhWdwQsFnRnyNw/exec";               // Pega aquí la URL de tu Google Apps Script para guardar en Excel/Sheets
 
     // Aplicar nombre
@@ -2409,68 +2485,78 @@
     populateCountOptions();
     syncFormVisibility();
 
-    // Envío por WhatsApp
-    document.getElementById("rsvp-form").addEventListener("submit", (e) => {
+    // Envío directo al registro privado (Google Sheets + Buzón de sobrecitos)
+    const rsvpForm = document.getElementById("rsvp-form");
+    const rsvpSubmitBtn = document.getElementById("rsvp-submit-btn");
+    const rsvpSuccess = document.getElementById("rsvp-success");
+    const rsvpSuccessTitle = document.getElementById("rsvp-success-title");
+    const rsvpSuccessText = document.getElementById("rsvp-success-text");
+    const rsvpResetBtn = document.getElementById("rsvp-reset-btn");
+
+    rsvpForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const attending = getAttendance() === "si";
       const type = getConfirmType();
       const count = parseInt(guestCountSelect.value, 10);
       const msg = document.getElementById("guest-msg").value.trim();
 
-      const guests = [];
-      guestsList.querySelectorAll(".guest-box").forEach((box, idx) => {
+      const guestNamesOnly = [];
+      guestsList.querySelectorAll(".guest-box").forEach((box) => {
         const fn = box.querySelector(".guest-first").value.trim();
         const ln = box.querySelector(".guest-last").value.trim();
-        guests.push(`${idx + 1}. ${fn} ${ln}`);
+        guestNamesOnly.push(`${fn} ${ln}`.trim());
       });
 
-      let text = "";
-      if (attending) {
-        const tipoTexto = type === "individual" ? "Individual" : "Familiar";
-        const persTexto = count === 1 ? "1 persona" : `${count} personas`;
-        text += `¡Hola! Confirmo mi asistencia a los XV años de ${NOMBRE}.\n`;
-        text += `• Asistencia: Sí, asistiré\n`;
-        text += `• Tipo: ${tipoTexto}\n`;
-        text += `• Total de asistentes: ${persTexto}\n`;
-        text += `• Invitados:\n${guests.join("\n")}`;
-      } else {
-        text += `¡Hola! Respondo a la invitación de los XV años de ${NOMBRE}.\n`;
-        text += `• Asistencia: No podré asistir\n`;
-        text += `• Nombre: ${guests[0].replace(/^1\.\s*/, "")}`;
+      const payload = {
+        fecha: new Date().toLocaleString("es-PE"),
+        asistencia: attending ? "Sí, asistiré" : "No podré asistir",
+        tipo: attending ? (type === "individual" ? "Individual" : "Familiar") : "-",
+        totalPersonas: attending ? count : 0,
+        invitados: guestNamesOnly,
+        mensaje: msg
+      };
+
+      rsvpSubmitBtn.disabled = true;
+      rsvpSubmitBtn.textContent = "Enviando confirmación...";
+
+      try {
+        if (EXCEL_WEB_APP_URL) {
+          await fetch(EXCEL_WEB_APP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+        }
+
+        if (attending) {
+          rsvpSuccessTitle.textContent = "¡Confirmación registrada!";
+          rsvpSuccessText.textContent = msg
+            ? `¡Gracias, ${guestNamesOnly[0]}! Tu asistencia quedó guardada y tu sobrecito con dedicatoria ya fue enviado para ${NOMBRE}.`
+            : `¡Gracias, ${guestNamesOnly[0]}! Tu asistencia quedó registrada en la lista de los XV años de ${NOMBRE}.`;
+        } else {
+          rsvpSuccessTitle.textContent = "¡Gracias por avisarnos!";
+          rsvpSuccessText.textContent = msg
+            ? `Registramos tu respuesta y guardamos tu sobrecito con dedicatoria para ${NOMBRE}.`
+            : `Registramos tu respuesta. ¡Gracias por tomarte el tiempo de responder a ${NOMBRE}!`;
+        }
+
+        rsvpForm.classList.add("hidden-block");
+        rsvpSuccess.classList.remove("hidden-block");
+      } catch (err) {
+        alert("No se pudo enviar la confirmación. Verifica tu conexión a Internet e inténtalo de nuevo.");
+      } finally {
+        rsvpSubmitBtn.disabled = false;
+        rsvpSubmitBtn.textContent = "✦ Enviar confirmación ✦";
       }
+    });
 
-      if (msg) {
-        text += `\n• Mensaje para ${NOMBRE}: ${msg}`;
-      }
-
-      // Si hay URL de Apps Script configurada, guardar también en el Excel/Google Sheets
-      if (EXCEL_WEB_APP_URL) {
-        const guestNamesOnly = [];
-        guestsList.querySelectorAll(".guest-box").forEach((box) => {
-          const fn = box.querySelector(".guest-first").value.trim();
-          const ln = box.querySelector(".guest-last").value.trim();
-          guestNamesOnly.push(`${fn} ${ln}`.trim());
-        });
-
-        const payload = {
-          fecha: new Date().toLocaleString("es-PE"),
-          asistencia: attending ? "Sí, asistiré" : "No podré asistir",
-          tipo: attending ? (type === "individual" ? "Individual" : "Familiar") : "-",
-          totalPersonas: attending ? count : 0,
-          invitados: guestNamesOnly,
-          mensaje: msg
-        };
-
-        fetch(EXCEL_WEB_APP_URL, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
-      }
-
-      const url = `https://wa.me/${TELEFONO_WHATSAPP}?text=${encodeURIComponent(text)}`;
-      window.open(url, "_blank");
+    rsvpResetBtn.addEventListener("click", () => {
+      rsvpForm.reset();
+      populateCountOptions();
+      syncFormVisibility();
+      rsvpSuccess.classList.add("hidden-block");
+      rsvpForm.classList.remove("hidden-block");
     });
   </script>
 </body>
